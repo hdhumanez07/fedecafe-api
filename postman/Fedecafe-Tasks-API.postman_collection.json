@@ -1,0 +1,727 @@
+{
+	"info": {
+		"_postman_id": "a1b2c3d4-5e6f-7890-abcd-ef1234567890",
+		"name": "Fedecafe Tasks API - Despachador Torrefactora",
+		"description": "REST API para gestión de tareas con algoritmo SJF (Shortest Job First)\n\n## Características\n- Autenticación JWT\n- CRUD completo de tareas\n- Sistema de prioridades (Urgente, Normal, Bajo)\n- Estados de tareas (Iniciada, En Proceso, Terminada)\n- Algoritmo SJF para optimizar productividad\n- PostgreSQL + TypeORM\n\n## Variables de Entorno\n- `base_url`: URL base de la API (default: http://localhost:3000)\n- `auth_token`: Token JWT de autenticación (auto-generado en login)\n- `task_id`: ID de tarea (auto-generado)\n- `priority_id`: ID de prioridad\n- `status_id`: ID de estado",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "18448190"
+	},
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Registro",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has user data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('message');",
+									"    pm.expect(jsonData).to.have.property('user');",
+									"    pm.expect(jsonData.user).to.have.property('id');",
+									"    pm.expect(jsonData.user).to.have.property('username');",
+									"    pm.expect(jsonData.user).to.have.property('email');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"despachador\",\n  \"email\": \"despachador@fedecafe.com\",\n  \"password\": \"Cafe2024!\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/register",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"description": "Registra un nuevo usuario (despachador) en el sistema.\n\n**Validaciones:**\n- username: 3-50 caracteres\n- email: formato válido\n- password: mínimo 8 caracteres, 1 mayúscula, 1 minúscula, 1 número"
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has access token\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('access_token');",
+									"    pm.expect(jsonData).to.have.property('refresh_token');",
+									"    ",
+									"    // Guardar tokens automáticamente",
+									"    pm.collectionVariables.set('auth_token', jsonData.access_token);",
+									"    pm.collectionVariables.set('refresh_token', jsonData.refresh_token);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"despachador\",\n  \"password\": \"Cafe2024!\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Inicia sesión y obtiene tokens JWT.\n\n**Tokens:**\n- access_token: válido por 5 minutos\n- refresh_token: para renovar el access_token\n\nLos tokens se guardan automáticamente en las variables de colección."
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has new tokens\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('access_token');",
+									"    pm.expect(jsonData).to.have.property('refresh_token');",
+									"    ",
+									"    // Actualizar tokens",
+									"    pm.collectionVariables.set('auth_token', jsonData.access_token);",
+									"    pm.collectionVariables.set('refresh_token', jsonData.refresh_token);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/refresh",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						},
+						"description": "Renueva el access token usando el refresh token.\n\nImplementa rotación de tokens: el refresh token viejo se invalida."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints de autenticación. Todos los endpoints de tasks requieren estar autenticado."
+		},
+		{
+			"name": "Tasks",
+			"item": [
+				{
+					"name": "Crear Tarea",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has task data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('name');",
+									"    pm.expect(jsonData).to.have.property('duration');",
+									"    pm.expect(jsonData).to.have.property('priority');",
+									"    pm.expect(jsonData).to.have.property('status');",
+									"    ",
+									"    // Guardar task_id",
+									"    pm.collectionVariables.set('task_id', jsonData.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Revisar calidad de tostado\",\n  \"description\": \"Inspección de calidad del lote 234\",\n  \"duration\": 15,\n  \"priorityId\": \"{{priority_id}}\",\n  \"statusId\": \"{{status_id}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/tasks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tasks"
+							]
+						},
+						"description": "Crea una nueva tarea.\n\n**Campos:**\n- name: string (requerido)\n- description: string (opcional)\n- duration: número en minutos (requerido)\n- beginDate: fecha ISO (opcional)\n- endDate: fecha ISO (opcional)\n- priorityId: UUID de prioridad (requerido)\n- statusId: UUID de estado (requerido)\n\n**Requiere autenticación:** Bearer Token"
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Todas las Tareas",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is an array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tasks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tasks"
+							]
+						},
+						"description": "Obtiene todas las tareas ordenadas por fecha de creación (más recientes primero).\n\n**Requiere autenticación:** Bearer Token"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Tarea por ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has task data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('name');",
+									"    pm.expect(jsonData).to.have.property('priority');",
+									"    pm.expect(jsonData).to.have.property('status');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tasks/{{task_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tasks",
+								"{{task_id}}"
+							]
+						},
+						"description": "Obtiene una tarea específica por su UUID.\n\n**Requiere autenticación:** Bearer Token"
+					},
+					"response": []
+				},
+				{
+					"name": "Tareas Pendientes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is array of pending tasks\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"    ",
+									"    if (jsonData.length > 0) {",
+									"        pm.expect(jsonData[0].status.name).to.not.eql('Terminada');",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tasks/pending",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tasks",
+								"pending"
+							]
+						},
+						"description": "Obtiene todas las tareas que NO están en estado 'Terminada'.\n\n**Filtra:** Iniciada, En Proceso\n**Excluye:** Terminada\n\n**Requiere autenticación:** Bearer Token"
+					},
+					"response": []
+				},
+				{
+					"name": "Siguiente Tarea SJF",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has task suggestion\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    ",
+									"    if (jsonData !== null) {",
+									"        pm.expect(jsonData).to.have.property('id');",
+									"        pm.expect(jsonData).to.have.property('duration');",
+									"        pm.expect(jsonData).to.have.property('priority');",
+									"        console.log('Siguiente tarea sugerida:', jsonData.name);",
+									"        console.log('Duración:', jsonData.duration, 'min');",
+									"        console.log('Prioridad:', jsonData.priority.name);",
+									"    } else {",
+									"        console.log('No hay tareas pendientes');",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tasks/next-sjf",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tasks",
+								"next-sjf"
+							]
+						},
+						"description": "🎯 **Algoritmo SJF (Shortest Job First)**\n\nSugiere la próxima tarea a ejecutar basándose en:\n1. **Duración** (ascendente) - más cortas primero\n2. **Prioridad** (Urgente > Normal > Bajo)\n\n**Ventaja:** Minimiza el tiempo promedio de finalización\n\n**Ejemplo:**\n- Tarea A: 24min, Normal\n- Tarea B: 3min, Urgente\n- Tarea C: 5min, Urgente\n\n**Orden sugerido:** B → C → A\n\n**Requiere autenticación:** Bearer Token"
+					},
+					"response": []
+				},
+				{
+					"name": "Tareas Completadas Hoy",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"    ",
+									"    console.log('Tareas completadas hoy:', jsonData.length);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tasks/today-completed",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tasks",
+								"today-completed"
+							]
+						},
+						"description": "Obtiene todas las tareas completadas el día de hoy.\n\n**Filtro:** Estado 'Terminada' y endDate en el día actual\n\n**Útil para:**\n- Reporte diario de productividad\n- Trazabilidad de tareas ejecutadas\n\n**Requiere autenticación:** Bearer Token"
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Tarea",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has updated task\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"statusId\": \"{{status_en_proceso_id}}\",\n  \"beginDate\": \"2024-12-04T08:00:00.000Z\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/tasks/{{task_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tasks",
+								"{{task_id}}"
+							]
+						},
+						"description": "Actualiza parcialmente una tarea.\n\nPuedes enviar solo los campos que quieres actualizar.\n\n**Casos de uso:**\n- Cambiar estado (Iniciada → En Proceso → Terminada)\n- Registrar fecha de inicio (beginDate)\n- Registrar fecha de fin (endDate)\n- Modificar prioridad\n\n**Requiere autenticación:** Bearer Token"
+					},
+					"response": []
+				},
+				{
+					"name": "Marcar como Completada",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Task is completed\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status.name).to.eql('Terminada');",
+									"    pm.expect(jsonData).to.have.property('endDate');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"statusId\": \"{{status_terminada_id}}\",\n  \"endDate\": \"{{$isoTimestamp}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/tasks/{{task_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tasks",
+								"{{task_id}}"
+							]
+						},
+						"description": "Marca una tarea como completada.\n\n**Actualiza:**\n- Estado a 'Terminada'\n- endDate con timestamp actual\n\n**Nota:** Usa `{{$isoTimestamp}}` de Postman para fecha automática\n\n**Requiere autenticación:** Bearer Token"
+					},
+					"response": []
+				},
+				{
+					"name": "Eliminar Tarea",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tasks/{{task_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tasks",
+								"{{task_id}}"
+							]
+						},
+						"description": "Elimina permanentemente una tarea del sistema.\n\n**Retorna:** 204 No Content (sin cuerpo de respuesta)\n\n**Requiere autenticación:** Bearer Token"
+					},
+					"response": []
+				}
+			],
+			"description": "🔒 Todos los endpoints requieren autenticación JWT\n\n## Sistema de Gestión de Tareas\n\n**Entidades:**\n- **Tasks:** Tareas con nombre, descripción, duración, fechas\n- **Priority:** Urgente, Normal, Bajo\n- **Status:** Iniciada, En Proceso, Terminada\n\n**Algoritmo SJF:**\nOptimiza la productividad sugiriendo la tarea más eficiente a ejecutar basándose en duración y prioridad."
+		},
+		{
+			"name": "Health Check",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"API is healthy\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.status).to.eql('ok');",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/health",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"health"
+					]
+				},
+				"description": "Verifica que la API esté funcionando correctamente.\n\nNo requiere autenticación."
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "auth_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "refresh_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "task_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "priority_id",
+			"value": "",
+			"type": "string",
+			"description": "ID de prioridad (obtener de BD: SELECT * FROM priorities)"
+		},
+		{
+			"key": "status_id",
+			"value": "",
+			"type": "string",
+			"description": "ID de estado Iniciada (SELECT * FROM statuses WHERE name='Iniciada')"
+		},
+		{
+			"key": "status_en_proceso_id",
+			"value": "",
+			"type": "string",
+			"description": "ID de estado En Proceso"
+		},
+		{
+			"key": "status_terminada_id",
+			"value": "",
+			"type": "string",
+			"description": "ID de estado Terminada"
+		}
+	]
+}
